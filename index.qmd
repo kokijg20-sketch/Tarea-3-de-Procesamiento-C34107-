@@ -1,0 +1,155 @@
+---
+title: "Index"
+author: "Jorge Juárez Guevara"
+format: html
+lang: es
+theme: cerulean
+---
+
+# Tarea 3 de procesamiento de Datos Geográficos
+ Nombre del conjunto de datos.UEFA Champions League Historical Dataset 1955-2023
+ 
+ Fuente (URL de donde se descargó).https://www.kaggle.com/datasets/fardifaalam170041060/champions-league-dataset-1955-2023
+ 
+ Descripción breve de lo que contiene:Este conjunto de datos recoge la rica historia de la Liga de Campeones de la UEFA desde su inicio en la temporada 1955-56 hasta la temporada 2022-23. Está compuesto por dos archivos de datos principales que proporcionan detalles completos sobre los resultados de los partidos y el rendimiento de los equipos a lo largo de décadas en la principal competición de clubes de fútbol de Europa.
+ 
+ Cantidad de filas y columnas.Tiene 354 Filas  y 9 columnas
+ 
+# Cargar Datos
+ 
+```{r}
+#| label: cargar-bibliotecas
+#| code-fold: true
+#| warning: false
+#| message: false
+
+library(tidyverse)
+library(plotly)
+library(DT)
+library(scales)
+library(ggthemes)
+```
+
+```{r}
+#| label: cargar-datos
+#| code-fold: true
+#| warning: false
+#| message: false
+
+  UCL <- read_csv("UCL_AllTime_Performance_Table.csv")
+```
+
+# Tabla Interactiva con DT
+
+```{r}
+#| label: tabla-datos
+#| code-fold: true
+
+UCL |>
+  select(Team, M., W, goals, Dif) |>
+  DT::datatable(
+    colnames = c(
+      "Equipo",
+      "Partidos",
+      "Victorias",
+      "Goles",
+      "Diferencia de Gol"
+    ),
+    options = list(
+      pageLength = 15,
+      language = list(
+        url = "//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json"
+      )
+    )
+  )
+```
+
+## Histogram
+
+```{r}
+#| label: plotly-1
+#| code-fold: true
+#| warning: false
+#| message: false 
+
+g <-
+  UCL |>
+  ggplot(aes(x = M.)) +
+  geom_histogram(
+    bins = 12,
+    fill = "green",
+    color = "black"
+  ) +
+  scale_x_continuous(
+    labels = label_comma(),
+    limits = c(0, NA)
+  ) +
+  scale_y_continuous(
+    limits = c(0, 50)
+  )
+
+ggplotly(g)
+```
+
+## Graficos de Barras
+
+```{r}
+#| label: grafico-barras-victorias-ucl
+#| code-fold: true
+#| warning: false
+#| message: false 
+
+g <-
+  UCL |>
+  arrange(desc(W)) |>
+  slice_head(n = 10) |>
+  ggplot(aes(x = reorder(Team, W), y = W)) +
+  geom_col(fill = "skyblue") +
+  scale_y_continuous(labels = scales::comma) +
+  coord_flip() +
+  labs(
+    title = "Top 10 equipos con más victorias - UCL",
+    x = "Equipo",
+    y = "Victorias"
+  )
+
+ggplotly(g)
+```
+
+
+## Gráficos de pastel
+
+```{r}
+#| label: grafico-pastel-ucl
+#| code-fold: true
+#| warning: false
+#| message: false
+
+# Diferencia de gol por equipo
+equipos_ucl <-
+  UCL |>
+  group_by(Team) |>
+  summarize(
+    Dif_Total = sum(Dif, na.rm = TRUE)
+  ) |>
+  arrange(desc(Dif_Total)) |>
+  slice_head(n = 10)  # Top 10 equipos
+
+# Gráfico de pastel interactivo
+plot_ly(
+  data = equipos_ucl,
+  labels = ~Team,
+  values = ~Dif_Total,
+  type = "pie",
+  textinfo = "label+percent",
+  hoverinfo = "label+value"
+) |>
+  layout(
+    title = "Top 10 equipos por diferencia de gol - UCL",
+    showlegend = TRUE
+  ) |>
+  config(locale = "es")
+```
+
+
+
